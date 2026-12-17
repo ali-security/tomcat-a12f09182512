@@ -129,6 +129,62 @@ public class TestStreamSni {
     }
 
 
+    /**
+     * The same bypass, but attempted without an :authority. Such a request is
+     * mapped to the default host so the SNI host name has to use the default
+     * SSLHostConfig.
+     */
+    @Test
+    public void testNoAuthorityAndSniIsNotTheDefaultConfigIsRejected() throws Exception {
+        Stream stream = startRequest(createHandler("localhost", true, true));
+        try {
+            stream.receivedEndOfHeaders();
+            Assert.fail("A request without :authority must not be accepted with the SNI host name [localhost]");
+        } catch (ConnectionException expected) {
+            // Expected
+        }
+    }
+
+
+    @Test
+    public void testHostHeaderOnlyAndSniIsNotTheDefaultConfigIsRejected() throws Exception {
+        Stream stream = startRequest(createHandler("localhost", true, true));
+        stream.emitHeader("host", "foobar");
+        try {
+            stream.receivedEndOfHeaders();
+            Assert.fail("A request without :authority must not be accepted with the SNI host name [localhost]");
+        } catch (ConnectionException expected) {
+            // Expected
+        }
+    }
+
+
+    @Test
+    public void testNoAuthorityAndSniUsesTheDefaultConfigIsAllowed() throws Exception {
+        // No dedicated configuration for the SNI host name
+        Stream stream = startRequest(createHandler("unknown", true, true));
+        Assert.assertTrue(stream.receivedEndOfHeaders());
+
+        // No SNI
+        stream = startRequest(createHandler(null, true, true));
+        Assert.assertTrue(stream.receivedEndOfHeaders());
+    }
+
+
+    @Test
+    public void testNoAuthorityStrictSniDisabled() throws Exception {
+        Stream stream = startRequest(createHandler("localhost", true, false));
+        Assert.assertTrue(stream.receivedEndOfHeaders());
+    }
+
+
+    @Test
+    public void testNoAuthorityNotSslEnabled() throws Exception {
+        Stream stream = startRequest(createHandler(null, false, true));
+        Assert.assertTrue(stream.receivedEndOfHeaders());
+    }
+
+
     @Test
     public void testAuthorityMatchesSniIsAllowed() throws Exception {
         Stream stream = startRequest(createHandler("localhost", true, true));

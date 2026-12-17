@@ -417,6 +417,12 @@ public class Stream extends AbstractStream implements HeaderEmitter {
             throw new ConnectionException(sm.getString("stream.header.required",
                     getConnectionId(), getIdentifier()), Http2Error.PROTOCOL_ERROR);
         }
+        // A request without an :authority is mapped to the default host so
+        // match the SNI host name with the default host if required
+        if (coyoteRequest.serverName().isNull() && !handler.checkSni(null)) {
+            throw new ConnectionException(sm.getString("stream.host.sni", getConnectionId(),
+                    getIdentifier(), null, handler.getSniHostName()), Http2Error.PROTOCOL_ERROR);
+        }
         // Cookie headers need to be concatenated into a single header
         // See RFC 7540 8.1.2.5
         // Can only do this once the headers are fully received
